@@ -6,8 +6,8 @@ next one starts.
 | # | PR | What it adds | Status |
 |---|----|--------------|--------|
 | 1 | Calculator | `workload / (pace x time)`, finish time, pace factor | done |
-| 2 | Example data + CLI | Made-up section profiles (JSON), `python -m shelfpace plan ...`, several deadlines, team break minutes | **this PR** |
-| 3 | Monte Carlo | Ranges instead of single values for counts and pace; "chance of finishing by 6:30 with N people" | planned |
+| 2 | Example data + CLI | Made-up section profiles (JSON), `python -m shelfpace plan ...`, several deadlines, team break minutes | done |
+| 3 | Monte Carlo | Ranges instead of single values for counts and pace; "chance of finishing by 6:30 with N people", `simulate` command | **this PR** |
 | 4 | SQLite log | Schema + functions to record a morning: section, day, unit counts, team size, start, finish, breaks | planned |
 | 5 | Flask UI | Form to log a morning and view a plan; runs locally only | planned |
 | 6 | Pace from logs | Estimate team-level pace per unit type from logged mornings (pandas) | planned |
@@ -22,7 +22,8 @@ next one starts.
 - Breaks differ per person (15 or 30 minutes), so breaks are recorded as a
   team total.
 
+- Everyone starts at the same time, so one start time per morning is enough.
+
 ## Open questions
 
-- Do colleagues start at the same time, or are starts staggered?
 - Does other work compete for time during shelving (date checks, rotation)?

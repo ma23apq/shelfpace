@@ -3,7 +3,8 @@
 Estimate how many colleagues a supermarket department needs to shelve a
 morning delivery before the store opens, and how fast they would need to work.
 
-> **Status: early (v0.2.0).** A calculator and a command-line tool. It is
+> **Status: early (v0.3.0).** A calculator, a Monte Carlo simulation and a
+> command-line tool. It is
 > a simple formula, not a prediction model, and every number in the examples
 > is made up. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -28,6 +29,37 @@ Options:
 - `--day quiet` to see the quiet example day
 - `--deadline 09:30` (repeatable) to plan for other deadlines
 - `--breaks-before-deadline` if breaks are taken before the deadline
+
+### With uncertainty (Monte Carlo)
+
+Real mornings vary. Counts in the profile can be ranges such as `[11, 15]`,
+and `pace_spread` says how much faster or slower a morning can go.
+
+```bash
+python -m shelfpace simulate examples/sections.json --day quiet --seed 1
+```
+
+```
+Section  Work P10-P90 (h)  Team  Finish P50  Finish P90  Need by 06:30  Need by 07:00  Need by 08:00
+-------  ----------------  ----  ----------  ----------  -------------  -------------  -------------
+chilled  6.7-11.2          3     07:12       07:58       5              4              3
+produce  3.6-7.2           2     07:04       07:58       3              3              2
+meat     2.7-4.1           1     07:40       08:24       2              2              1
+TOTAL    14.9-20.6         6     07:54       08:26       10             9              6
+
+Chance the usual team has finished shelving by:
+Section  06:30  07:00  08:00
+-------  -----  -----  -----
+chilled  25%    52%    98%
+produce  40%    66%    98%
+meat     3%     30%    87%
+```
+
+- **Finish P50 / P90**: the usual team is done by this time on half / 90%
+  of simulated mornings (breaks included).
+- **Need by**: people needed to finish on 80% of mornings. Change with
+  `--confidence 0.9`.
+- `--runs`, `--seed`, `--deadline` and `--breaks-before-deadline` also work.
 
 The example file [examples/sections.json](examples/sections.json) is
 **made up**. Copy it outside the repo (or into `data/private/`, which git
