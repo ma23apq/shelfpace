@@ -40,7 +40,11 @@ be wrong. Later PRs will try to measure how wrong.
     only count breaks if `--breaks-before-deadline` is set, matching the
     `plan` command.
 11. **Everyone starts at the same time.** One start time per morning.
-12. **Example pace numbers are invented.** They are not measurements from any
+12. **Logged hours assume the whole team works from start to finish.**
+    `observed_work_hours` is team size x (finish - start) - breaks. If someone
+    leaves early or arrives to help, the log over- or under-counts. Use
+    `--notes` for those mornings so they can be checked or left out later.
+13. **Example pace numbers are invented.** They are not measurements from any
    real store.
 
 None of these numbers should be used to judge an individual. The app only

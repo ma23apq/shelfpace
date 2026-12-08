@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import argparse
 import random
+import sqlite3
 import sys
 from collections.abc import Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
+from shelfpace import log as morning_log
 from shelfpace.calculator import available_hours, plan_section
 from shelfpace.profiles import ProfileError, Profiles, load_profiles, parse_clock
 from shelfpace.simulate import (
@@ -231,12 +233,114 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sim.add_argument("--seed", type=int, help="random seed, for repeatable results")
     sim.add_argument("--breaks-before-deadline", action="store_true")
+
+    log = sub.add_parser("log", help="record and view real mornings (stored locally)")
+    log.add_argument(
+        "--db",
+        default=str(morning_log.DEFAULT_DB),
+        help=f"database file (default {morning_log.DEFAULT_DB}, ignored by git)",
+    )
+    log_sub = log.add_subparsers(dest="log_command", required=True)
+
+    add = log_sub.add_parser("add", help="record one section's morning")
+    add.add_argument("--section", required=True)
+    add.add_argument("--date", type=date.fromisoformat, default=None, help="YYYY-MM-DD (today)")
+    add.add_argument("--team", type=int, required=True, help="team size (number only)")
+    add.add_argument("--start", default="04:00", help="HH:MM (default 04:00)")
+    add.add_argument("--finish", required=True, help="HH:MM")
+    add.add_argument("--break", dest="breaks", type=float, default=0, help="total team minutes")
+    add.add_argument(
+        "--units", nargs="+", default=[], metavar="TYPE=COUNT", help="e.g. cage=16 dolly=2"
+    )
+    add.add_argument("--notes", default="", help="short note, e.g. 'late lorry'. No names.")
+    add.add_argument("--replace", action="store_true", help="overwrite an existing entry")
+
+    lst = log_sub.add_parser("list", help="show logged mornings")
+    lst.add_argument("--section")
+
+    exp = log_sub.add_parser("export", help="write all mornings to CSV")
+    exp.add_argument("csv", help="output file, or - for the screen")
+    exp.add_argument("--section")
+
+    rm = log_sub.add_parser("delete", help="remove one entry")
+    rm.add_argument("--section", required=True)
+    rm.add_argument("--date", type=date.fromisoformat, required=True)
     return parser
+
+
+def _parse_units(pairs: Sequence[str]) -> dict[str, float]:
+    units: dict[str, float] = {}
+    for pair in pairs:
+        unit, sep, count = pair.partition("=")
+        if not sep or not unit:
+            raise morning_log.LogError(f"units must look like cage=16, got {pair!r}")
+        try:
+            units[unit] = float(count)
+        except ValueError as exc:
+            raise morning_log.LogError(f"count for {unit!r} must be a number") from exc
+    return units
+
+
+def run_log(args) -> None:
+    conn = morning_log.connect(args.db)
+    try:
+        if args.log_command == "add":
+            morning = morning_log.Morning(
+                date=args.date or date.today(),
+                section=args.section,
+                team_size=args.team,
+                start=parse_clock(args.start),
+                finish=parse_clock(args.finish),
+                team_break_minutes=args.breaks,
+                units=_parse_units(args.units),
+                notes=args.notes,
+            )
+            morning_log.add_morning(conn, morning, replace=args.replace)
+            print(
+                f"Saved {morning.section} {morning.date}: "
+                f"{morning.observed_work_hours:.2f} person-hours worked"
+            )
+        elif args.log_command == "list":
+            mornings = morning_log.list_mornings(conn, section=args.section)
+            if not mornings:
+                print("No mornings logged yet.")
+                return
+            rows = [
+                [
+                    m.date.isoformat(),
+                    m.date.strftime("%a"),
+                    m.section,
+                    str(m.team_size),
+                    _fmt_time(m.finish),
+                    f"{m.team_break_minutes:g}",
+                    f"{m.observed_work_hours:.2f}",
+                    " ".join(f"{u}={c:g}" for u, c in m.units.items()),
+                ]
+                for m in mornings
+            ]
+            headers = ["Date", "Day", "Section", "Team", "Finish", "Breaks", "Hours", "Units"]
+            print("\n".join(_table(headers, rows)))
+        elif args.log_command == "export":
+            mornings = morning_log.list_mornings(conn, section=args.section)
+            if args.csv == "-":
+                n = morning_log.export_csv(mornings, sys.stdout)
+            else:
+                with open(args.csv, "w", newline="", encoding="utf-8") as f:
+                    n = morning_log.export_csv(mornings, f)
+                print(f"Wrote {n} mornings to {args.csv}")
+        elif args.log_command == "delete":
+            morning_log.delete_morning(conn, args.date, args.section)
+            print(f"Deleted {args.section} {args.date}")
+    finally:
+        conn.close()
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "log":
+            run_log(args)
+            return 0
         profiles = load_profiles(args.profiles)
         deadlines = [parse_clock(d) for d in args.deadline] if args.deadline else profiles.deadlines
         if args.command == "plan":
@@ -253,7 +357,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     breaks_before_deadline=args.breaks_before_deadline,
                 )
             )
-    except (ProfileError, OSError, ValueError, KeyError) as exc:
+    except (ProfileError, OSError, ValueError, KeyError, sqlite3.Error) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0

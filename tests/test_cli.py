@@ -98,3 +98,67 @@ def test_simulate_bad_confidence_is_a_clean_error(capsys):
     code, _, err = sim(capsys, "--day", "busy", "--confidence", "2")
     assert code == 2
     assert "confidence" in err
+
+
+# --- log ----------------------------------------------------------------------
+
+
+def log_cmd(capsys, db, *args):
+    code = main(["log", "--db", str(db), *args])
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+ADD = ["add", "--section", "meat", "--date", "2030-01-05", "--team", "1", "--finish", "10:00"]
+
+
+def test_log_add_list_export_delete(capsys, tmp_path):
+    db = tmp_path / "log.db"
+    code, out, _ = log_cmd(capsys, db, *ADD, "--break", "15", "--units", "dolly=9")
+    assert code == 0 and "5.75 person-hours" in out
+
+    code, out, _ = log_cmd(capsys, db, "list")
+    assert code == 0 and "dolly=9" in out and "Sat" in out
+
+    csv_path = tmp_path / "out.csv"
+    code, out, _ = log_cmd(capsys, db, "export", str(csv_path))
+    assert code == 0 and "Wrote 1" in out
+    assert csv_path.read_text().startswith("date,weekday")
+
+    code, _, _ = log_cmd(capsys, db, "delete", "--section", "meat", "--date", "2030-01-05")
+    assert code == 0
+    _, out, _ = log_cmd(capsys, db, "list")
+    assert "No mornings" in out
+
+
+def test_log_duplicate_then_replace(capsys, tmp_path):
+    db = tmp_path / "log.db"
+    log_cmd(capsys, db, *ADD, "--units", "dolly=9")
+    code, _, err = log_cmd(capsys, db, *ADD, "--units", "dolly=10")
+    assert code == 2 and "already has an entry" in err
+    code, _, _ = log_cmd(capsys, db, *ADD, "--units", "dolly=10", "--replace")
+    assert code == 0
+
+
+def test_log_export_to_screen(capsys, tmp_path):
+    db = tmp_path / "log.db"
+    log_cmd(capsys, db, *ADD, "--units", "dolly=9")
+    code, out, _ = log_cmd(capsys, db, "export", "-")
+    assert code == 0 and out.splitlines()[1].startswith("2030-01-05,Sat,meat")
+
+
+def test_log_bad_units_are_clean_errors(capsys, tmp_path):
+    db = tmp_path / "log.db"
+    for bad in ("dolly", "dolly=lots", "=3"):
+        code, _, err = log_cmd(capsys, db, *ADD, "--units", bad)
+        assert code == 2 and err.startswith("error:")
+
+
+def test_log_finish_before_start_is_clean_error(capsys, tmp_path):
+    code, _, err = log_cmd(capsys, tmp_path / "log.db", *ADD[:-1], "03:00")
+    assert code == 2 and "after start" in err
+
+
+def test_default_db_folder_is_git_ignored():
+    gitignore = (Path(__file__).resolve().parent.parent / ".gitignore").read_text()
+    assert "data/private/" in gitignore and "*.db" in gitignore

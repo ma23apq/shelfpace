@@ -7,6 +7,8 @@
 - Logged mornings record team size, not team members.
 - Features that would rank, compare or time individual colleagues will not
   be accepted.
+- The log's `notes` field is free text. Do not write names in it.
+- A test checks that the log tables have no name or person columns.
 
 ## No confidential data in the public repository
 
@@ -16,4 +18,6 @@
 - Do not commit: store names or numbers, real delivery volumes, real rotas,
   internal documents, screenshots of internal systems, or anything you have
   been told is confidential.
+- The default log location is `data/private/shelfpace.db`. Exported CSVs
+  should go in `data/private/` too.
 - If in doubt, leave it out.

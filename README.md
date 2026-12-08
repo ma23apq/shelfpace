@@ -3,8 +3,8 @@
 Estimate how many colleagues a supermarket department needs to shelve a
 morning delivery before the store opens, and how fast they would need to work.
 
-> **Status: early (v0.4.0).** A calculator, a Monte Carlo simulation and a
-> command-line tool. It is
+> **Status: early (v0.5.0).** A calculator, a Monte Carlo simulation, a local
+> morning log and a command-line tool. It is
 > a simple formula, not a prediction model, and every number in the examples
 > is made up. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -64,6 +64,17 @@ meat     0%     0%     16%
 The example file [examples/sections.json](examples/sections.json) is
 **made up**. Copy it outside the repo (or into `data/private/`, which git
 ignores) to try your own numbers.
+
+### Logging real mornings
+
+```bash
+python -m shelfpace log add --section meat --team 1 --finish 10:55 --break 15 --units dolly=12
+python -m shelfpace log list
+python -m shelfpace log export data/private/mornings.csv
+```
+
+The log is a SQLite file in `data/private/`, which git ignores. It stores
+team size, never names. See [docs/LOGGING.md](docs/LOGGING.md).
 
 ## What it does today
 
