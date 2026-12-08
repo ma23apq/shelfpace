@@ -1,0 +1,19 @@
+# Data policy
+
+## Team level only
+
+- Pace is stored and calculated per **section team**, never per person.
+- The app does not record names, staff numbers, or who worked on which cage.
+- Logged mornings record team size, not team members.
+- Features that would rank, compare or time individual colleagues will not
+  be accepted.
+
+## No confidential data in the public repository
+
+- All data committed to this repository is **made up** for examples and tests.
+- Real logs live in a local SQLite file that is ignored by git (`*.db`,
+  `*.sqlite3`, `data/private/`).
+- Do not commit: store names or numbers, real delivery volumes, real rotas,
+  internal documents, screenshots of internal systems, or anything you have
+  been told is confidential.
+- If in doubt, leave it out.
