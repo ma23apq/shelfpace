@@ -10,9 +10,15 @@ be wrong. Later PRs will try to measure how wrong.
    depending on what is in it. Monte Carlo (PR 3) will model this as a range.
 3. **Pace is fixed.** People tire, and the pace at 4:00 is not the pace at
    6:15. Not modelled.
-4. **No setup or clear-up time.** Moving cages to the shop floor, cardboard
-   and cage returns are not counted separately. They should be folded into
-   pace for now.
+4. **Fixed overhead is the same every morning.** Date checks and rotation are
+   modelled as a fixed number of hours per section (`overhead_hours`),
+   whatever the delivery size. The project owner reports these stay about the
+   same through the week. Work that grows with the delivery, such as
+   cardboard from cages, belongs in the pace instead. In the simulation the
+   overhead is not drawn from a range and is not affected by the pace factor.
+   Splitting overhead from pace needs both busy and quiet mornings; with only
+   one kind of day, the overhead gets hidden inside the pace and quiet-day
+   predictions come out too early.
 5. **Breaks are a team total, spread evenly.** A team with 15 + 30 minutes
    of breaks is treated as each person losing 22.5 minutes. By default breaks
    are assumed to happen *after* the deadline, so they delay the finish time

@@ -200,3 +200,41 @@ def test_plan_section_breaks_before_deadline_reduce_time():
 def test_plan_section_rejects_empty_team():
     with pytest.raises(ValueError):
         plan_section([LoadItem("dolly", 1)], PACE, time(4, 0), time(6, 30), current_team=0)
+
+
+# --- fixed overhead -------------------------------------------------------
+
+
+def test_overhead_is_added_to_workload():
+    assert workload_hours([LoadItem("dolly", 10)], PACE, overhead_hours=2) == pytest.approx(7.0)
+
+
+def test_overhead_alone_is_work():
+    assert workload_hours([], PACE, overhead_hours=1.5) == pytest.approx(1.5)
+
+
+def test_overhead_rejects_negative():
+    with pytest.raises(ValueError):
+        workload_hours([], PACE, overhead_hours=-1)
+
+
+def test_overhead_matters_more_on_small_deliveries():
+    """Same overhead, small vs big delivery: overhead is a bigger share when quiet."""
+    quiet = workload_hours([LoadItem("dolly", 4)], PACE, overhead_hours=2)
+    busy = workload_hours([LoadItem("dolly", 12)], PACE, overhead_hours=2)
+    assert 2 / quiet > 2 / busy
+
+
+def test_plan_section_with_overhead():
+    plan = plan_section(
+        items=[LoadItem("dolly", 6)],
+        pace=PACE,
+        start=time(4, 0),
+        deadline=time(6, 30),
+        current_team=1,
+        overhead_hours=2,
+    )
+    # 2 h overhead + 3 h shelving = 5 h; 5 / 2.5 = 2 people; 1 person done 09:00
+    assert plan.workload_hours == pytest.approx(5.0)
+    assert plan.people_needed == 2
+    assert plan.finish_with_current_team == time(9, 0)

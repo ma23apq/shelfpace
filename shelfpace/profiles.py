@@ -32,6 +32,7 @@ class Section:
     days: dict[str, list[LoadItem]]
     ranges: dict[str, dict[str, tuple[float, float]]]
     pace_spread: float = 0.0
+    overhead_hours: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,9 @@ def _parse_section(name: str, raw: dict) -> Section:
         raw.get("team_break_minutes", 0), f"{name}: team_break_minutes", allow_zero=True
     )
 
+    overhead = _positive_number(
+        raw.get("overhead_hours", 0), f"{name}: overhead_hours", allow_zero=True
+    )
     spread = raw.get("pace_spread", 0)
     if isinstance(spread, bool) or not isinstance(spread, (int, float)) or not 0 <= spread < 1:
         raise ProfileError(
@@ -110,6 +114,7 @@ def _parse_section(name: str, raw: dict) -> Section:
         days=days,
         ranges=ranges,
         pace_spread=float(spread),
+        overhead_hours=overhead,
     )
 
 

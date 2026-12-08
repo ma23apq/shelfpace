@@ -3,7 +3,7 @@
 Estimate how many colleagues a supermarket department needs to shelve a
 morning delivery before the store opens, and how fast they would need to work.
 
-> **Status: early (v0.3.0).** A calculator, a Monte Carlo simulation and a
+> **Status: early (v0.4.0).** A calculator, a Monte Carlo simulation and a
 > command-line tool. It is
 > a simple formula, not a prediction model, and every number in the examples
 > is made up. See [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -18,10 +18,10 @@ python -m shelfpace plan examples/sections.json --day busy
 Day: busy   Start: 04:00
 Section  Work (h)  Team  Team finishes  Need by 06:30  Need by 07:00  Need by 08:00
 -------  --------  ----  -------------  -------------  -------------  -------------
-chilled  21.1      3     11:17          9              8              6
-produce  14.8      2     11:45          6              5              4
-meat     7.2       1     11:33          3              3              2
-TOTAL    43.1      6     11:45          18             16             12
+chilled  20.3      3     11:00          9              7              6
+produce  15.8      2     12:15          7              6              4
+meat     7.2       1     11:32          3              3              2
+TOTAL    43.2      6     12:15          19             16             12
 ```
 
 Options:
@@ -42,17 +42,17 @@ python -m shelfpace simulate examples/sections.json --day quiet --seed 1
 ```
 Section  Work P10-P90 (h)  Team  Finish P50  Finish P90  Need by 06:30  Need by 07:00  Need by 08:00
 -------  ----------------  ----  ----------  ----------  -------------  -------------  -------------
-chilled  6.7-11.2          3     07:12       07:58       5              4              3
-produce  3.6-7.2           2     07:04       07:58       3              3              2
-meat     2.7-4.1           1     07:40       08:24       2              2              1
-TOTAL    14.9-20.6         6     07:54       08:26       10             9              6
+chilled  8.5-12.1          3     07:40       08:17       5              4              3
+produce  4.6-8.2           2     07:34       08:28       4              3              2
+meat     3.9-4.9           1     08:44       09:15       2              2              2
+TOTAL    18.6-23.6         6     08:45       09:15       11             9              7
 
 Chance the usual team has finished shelving by:
 Section  06:30  07:00  08:00
 -------  -----  -----  -----
-chilled  25%    52%    98%
-produce  40%    66%    98%
-meat     3%     30%    87%
+chilled  0%     22%    88%
+produce  15%    40%    87%
+meat     0%     0%     16%
 ```
 
 - **Finish P50 / P90**: the usual team is done by this time on half / 90%
@@ -71,6 +71,8 @@ For one section (for example meat, chilled or produce) you give:
 
 - the delivery: how many of each unit type (cages, dollies, pallets...)
 - a team-level **pace** per unit type: units one person shelves per hour, on average
+- a fixed **overhead** in hours: work that takes about the same time every
+  morning whatever the delivery size, such as date checks and rotation
 - start time, deadline, and total break minutes for the team
 - the current team size
 

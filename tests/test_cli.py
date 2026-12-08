@@ -19,9 +19,9 @@ def test_busy_day_table(capsys):
     code, out, _ = run(capsys, "--day", "busy")
     assert code == 0
     assert "Need by 06:30" in out and "Need by 08:00" in out
-    # meat: 13 dollies / 1.8 = 7.2 h; 1 person + 20 min break -> 11:33
-    assert row(out, "meat") == ["meat", "7.2", "1", "11:33", "3", "3", "2"]
-    assert row(out, "TOTAL")[1:] == ["43.1", "6", "11:45", "18", "16", "12"]
+    # meat: 2 h overhead + 13 dollies / 2.5 = 7.2 h; 1 person + 20 min break -> 11:32
+    assert row(out, "meat") == ["meat", "7.2", "1", "11:32", "3", "3", "2"]
+    assert row(out, "TOTAL")[1:] == ["43.2", "6", "12:15", "19", "16", "12"]
 
 
 def test_quiet_day_needs_fewer_people(capsys):

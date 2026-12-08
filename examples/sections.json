@@ -1,5 +1,5 @@
 {
-  "note": "MADE-UP EXAMPLE DATA. Not taken from any real store. Pace = units one person shelves per hour, team average. Counts can be [low, high] ranges; pace_spread 0.15 means a morning can go up to 15% faster or slower.",
+  "note": "MADE-UP EXAMPLE DATA. Not taken from any real store. Pace = units one person shelves per hour, team average. Counts can be [low, high] ranges; pace_spread 0.15 means a morning can go up to 15% faster or slower. overhead_hours = fixed work every morning (date checks, rotation), whatever the delivery size.",
   "start": "04:00",
   "deadlines": [
     "06:30",
@@ -9,10 +9,12 @@
   "sections": {
     "chilled": {
       "pace": {
-        "cage": 0.9
+        "cage": 1.1
       },
+      "overhead_hours": 3.0,
       "team": 3,
       "team_break_minutes": 45,
+      "pace_spread": 0.15,
       "days": {
         "busy": {
           "cage": [17, 21]
@@ -20,8 +22,7 @@
         "quiet": {
           "cage": [6, 10]
         }
-      },
-      "pace_spread": 0.15
+      }
     },
     "produce": {
       "pace": {
@@ -32,8 +33,10 @@
         "boxed_dolly": 1.2,
         "salad_dolly": 1.0
       },
+      "overhead_hours": 1.0,
       "team": 2,
       "team_break_minutes": 45,
+      "pace_spread": 0.15,
       "days": {
         "busy": {
           "big_tray_pallet": [4, 6],
@@ -48,15 +51,16 @@
           "small_tray_pallet": 1,
           "boxed_dolly": [0, 2]
         }
-      },
-      "pace_spread": 0.15
+      }
     },
     "meat": {
       "pace": {
-        "dolly": 1.8
+        "dolly": 2.5
       },
+      "overhead_hours": 2.0,
       "team": 1,
       "team_break_minutes": 20,
+      "pace_spread": 0.2,
       "days": {
         "busy": {
           "dolly": [11, 15]
@@ -64,8 +68,7 @@
         "quiet": {
           "dolly": [5, 7]
         }
-      },
-      "pace_spread": 0.2
+      }
     }
   }
 }

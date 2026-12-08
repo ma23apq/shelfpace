@@ -7,12 +7,13 @@ next one starts.
 |---|----|--------------|--------|
 | 1 | Calculator | `workload / (pace x time)`, finish time, pace factor | done |
 | 2 | Example data + CLI | Made-up section profiles (JSON), `python -m shelfpace plan ...`, several deadlines, team break minutes | done |
-| 3 | Monte Carlo | Ranges instead of single values for counts and pace; "chance of finishing by 6:30 with N people", `simulate` command | **this PR** |
-| 4 | SQLite log | Schema + functions to record a morning: section, day, unit counts, team size, start, finish, breaks | planned |
-| 5 | Flask UI | Form to log a morning and view a plan; runs locally only | planned |
-| 6 | Pace from logs | Estimate team-level pace per unit type from logged mornings (pandas) | planned |
-| 7 | Regression model | scikit-learn model of finish time; only once there are enough logged mornings, and compared honestly against the plain calculator | planned |
-| 8 | Recommendations | Quiet days: suggest moving people between sections. Busy days, when every section is short: suggest priorities and how many extra people each deadline needs | planned |
+| 3 | Monte Carlo | Ranges instead of single values for counts and pace; "chance of finishing by 6:30 with N people", `simulate` command | done (v0.3.0) |
+| 4 | Fixed overhead | `overhead_hours` per section for date checks and rotation, in plan and simulate | **this PR** |
+| 5 | SQLite log | Schema + functions to record a morning: section, day, unit counts, team size, start, finish, breaks | planned |
+| 6 | Flask UI | Form to log a morning and view a plan; runs locally only | planned |
+| 7 | Pace from logs | Estimate team-level pace per unit type **and fixed overhead** from logged mornings (pandas). Needs both busy and quiet mornings | planned |
+| 8 | Regression model | scikit-learn model of finish time; only once there are enough logged mornings, and compared honestly against the plain calculator | planned |
+| 9 | Recommendations | Quiet days: suggest moving people between sections. Busy days, when every section is short: suggest priorities and how many extra people each deadline needs | planned |
 
 ## Answered by the project owner (kept as general shape, not real numbers)
 
@@ -23,7 +24,6 @@ next one starts.
   team total.
 
 - Everyone starts at the same time, so one start time per morning is enough.
-
-## Open questions
-
-- Does other work compete for time during shelving (date checks, rotation)?
+- Date checks and rotation happen in every section and take about the same
+  time all week, so they are a fixed overhead. Cardboard mainly affects
+  sections with cages and grows with the delivery, so it belongs in pace.

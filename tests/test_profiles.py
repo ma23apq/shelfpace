@@ -122,3 +122,14 @@ def test_example_file_has_ranges_and_spread():
     profiles = load_profiles(EXAMPLE)
     assert profiles.sections["meat"].ranges["busy"]["dolly"] == (11, 15)
     assert all(0 < s.pace_spread < 1 for s in profiles.sections.values())
+
+
+def test_overhead_defaults_to_zero_and_loads():
+    assert parse_profiles(minimal()).sections["meat"].overhead_hours == 0
+    assert parse_profiles(minimal(overhead_hours=2.5)).sections["meat"].overhead_hours == 2.5
+
+
+@pytest.mark.parametrize("bad", [-1, "lots", True])
+def test_bad_overhead(bad):
+    with pytest.raises(ProfileError, match="overhead_hours"):
+        parse_profiles(minimal(overhead_hours=bad))

@@ -74,6 +74,7 @@ def render_plan(
                 current_team=section.team,
                 team_break_minutes=section.team_break_minutes,
                 breaks_before_deadline=breaks_before_deadline,
+                overhead_hours=section.overhead_hours,
             )
             for d in deadlines
         ]
@@ -132,6 +133,7 @@ def render_simulation(
             pace_spread=sec.pace_spread,
             runs=runs,
             rng=rng,
+            overhead_hours=sec.overhead_hours,
         )
         for sec in sections
     ]
