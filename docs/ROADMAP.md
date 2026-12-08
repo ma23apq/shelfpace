@@ -5,23 +5,24 @@ next one starts.
 
 | # | PR | What it adds | Status |
 |---|----|--------------|--------|
-| 1 | Calculator | `workload / (pace x time)`, finish time, pace factor | **this PR** |
-| 2 | Example data + CLI | Made-up section profiles (YAML/JSON), `python -m shelfpace plan ...` | next |
+| 1 | Calculator | `workload / (pace x time)`, finish time, pace factor | done |
+| 2 | Example data + CLI | Made-up section profiles (JSON), `python -m shelfpace plan ...`, several deadlines, team break minutes | **this PR** |
 | 3 | Monte Carlo | Ranges instead of single values for counts and pace; "chance of finishing by 6:30 with N people" | planned |
 | 4 | SQLite log | Schema + functions to record a morning: section, day, unit counts, team size, start, finish, breaks | planned |
 | 5 | Flask UI | Form to log a morning and view a plan; runs locally only | planned |
 | 6 | Pace from logs | Estimate team-level pace per unit type from logged mornings (pandas) | planned |
 | 7 | Regression model | scikit-learn model of finish time; only once there are enough logged mornings, and compared honestly against the plain calculator | planned |
-| 8 | Recommendations | Suggest moving people between sections (for example, chilled helps meat after 5:30) | planned |
+| 8 | Recommendations | Quiet days: suggest moving people between sections. Busy days, when every section is short: suggest priorities and how many extra people each deadline needs | planned |
 
-## Open questions (from the project owner's own knowledge)
+## Answered by the project owner (kept as general shape, not real numbers)
 
-These are needed to build realistic **made-up** example data. They are not
-going into the repo as real data.
+- Busy days are several times over the capacity of the usual team; all
+  fresh sections finish well after opening.
+- Quiet days are much smaller, roughly a third to a half of a busy day.
+- Breaks differ per person (15 or 30 minutes), so breaks are recorded as a
+  team total.
 
-- Typical finish times for chilled and produce on the busiest day
-- Typical volumes on quiet weekdays
-- Whether usual finish times include breaks, and how long breaks are
-- Whether colleagues start at the same time or are staggered
-- Whether anything else competes for time during shelving (for example
-  date checks or rotation)
+## Open questions
+
+- Do colleagues start at the same time, or are starts staggered?
+- Does other work compete for time during shelving (date checks, rotation)?

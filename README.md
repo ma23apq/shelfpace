@@ -3,9 +3,35 @@
 Estimate how many colleagues a supermarket department needs to shelve a
 morning delivery before the store opens, and how fast they would need to work.
 
-> **Status: early (v0.1.0).** Only the calculator exists so far. It is
-> a simple formula, not a prediction model, and the pace numbers in it are
-> made up. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: early (v0.2.0).** A calculator and a command-line tool. It is
+> a simple formula, not a prediction model, and every number in the examples
+> is made up. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Quick start
+
+```bash
+python -m shelfpace plan examples/sections.json --day busy
+```
+
+```
+Day: busy   Start: 04:00
+Section  Work (h)  Team  Team finishes  Need by 06:30  Need by 07:00  Need by 08:00
+-------  --------  ----  -------------  -------------  -------------  -------------
+chilled  21.1      3     11:17          9              8              6
+produce  14.8      2     11:45          6              5              4
+meat     7.2       1     11:33          3              3              2
+TOTAL    43.1      6     11:45          18             16             12
+```
+
+Options:
+
+- `--day quiet` to see the quiet example day
+- `--deadline 09:30` (repeatable) to plan for other deadlines
+- `--breaks-before-deadline` if breaks are taken before the deadline
+
+The example file [examples/sections.json](examples/sections.json) is
+**made up**. Copy it outside the repo (or into `data/private/`, which git
+ignores) to try your own numbers.
 
 ## What it does today
 
@@ -13,7 +39,7 @@ For one section (for example meat, chilled or produce) you give:
 
 - the delivery: how many of each unit type (cages, dollies, pallets...)
 - a team-level **pace** per unit type: units one person shelves per hour, on average
-- start time, opening time, and break minutes
+- start time, deadline, and total break minutes for the team
 - the current team size
 
 It returns:

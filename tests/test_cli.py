@@ -1,0 +1,57 @@
+from pathlib import Path
+
+from shelfpace.cli import main
+
+EXAMPLE = str(Path(__file__).resolve().parent.parent / "examples" / "sections.json")
+
+
+def run(capsys, *args):
+    code = main(["plan", EXAMPLE, *args])
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def row(out, name):
+    return next(line.split() for line in out.splitlines() if line.startswith(name))
+
+
+def test_busy_day_table(capsys):
+    code, out, _ = run(capsys, "--day", "busy")
+    assert code == 0
+    assert "Need by 06:30" in out and "Need by 08:00" in out
+    # meat: 13 dollies / 1.8 = 7.2 h; 1 person + 20 min break -> 11:33
+    assert row(out, "meat") == ["meat", "7.2", "1", "11:33", "3", "3", "2"]
+    assert row(out, "TOTAL")[1:] == ["43.1", "6", "11:45", "18", "16", "12"]
+
+
+def test_quiet_day_needs_fewer_people(capsys):
+    _, busy, _ = run(capsys, "--day", "busy")
+    _, quiet, _ = run(capsys, "--day", "quiet")
+    assert int(row(quiet, "TOTAL")[4]) < int(row(busy, "TOTAL")[4])
+
+
+def test_custom_deadline(capsys):
+    code, out, _ = run(capsys, "--day", "busy", "--deadline", "09:30")
+    assert code == 0
+    assert "Need by 09:30" in out
+    assert "Need by 06:30" not in out
+
+
+def test_breaks_before_deadline_never_needs_fewer_people(capsys):
+    _, normal, _ = run(capsys, "--day", "busy")
+    _, early, _ = run(capsys, "--day", "busy", "--breaks-before-deadline")
+    assert int(row(early, "TOTAL")[4]) >= int(row(normal, "TOTAL")[4])
+
+
+def test_unknown_day_is_a_clean_error(capsys):
+    code, out, err = run(capsys, "--day", "sunday")
+    assert code == 2
+    assert out == ""
+    assert "sunday" in err and "busy" in err
+
+
+def test_missing_file_is_a_clean_error(capsys):
+    code = main(["plan", "does-not-exist.json", "--day", "busy"])
+    _, err = capsys.readouterr()
+    assert code == 2
+    assert err.startswith("error:")

@@ -20,6 +20,7 @@ Known simplifications (see docs/ASSUMPTIONS.md):
 * Adding people is assumed to speed the work up linearly. In real aisles,
   people get in each other's way, so this is optimistic for large teams.
 * Every unit of a given type is assumed to take the same effort.
+* Breaks are counted as a team total and spread evenly across the team.
 """
 
 from __future__ import annotations
@@ -93,15 +94,20 @@ def people_needed(workload: float, hours: float) -> int:
     return math.ceil(round(workload / hours, 9))
 
 
-def finish_time(start: time, workload: float, people: int, break_minutes: float = 0) -> time:
-    """Clock time the team finishes, given a team size."""
+def finish_time(start: time, workload: float, people: int, team_break_minutes: float = 0) -> time:
+    """Clock time the team finishes, given a team size.
+
+    ``team_break_minutes`` is the total break time for the whole team, for
+    example 15 + 30 = 45 for two people. Breaks are spread evenly across the
+    team, so they push the finish back by ``team_break_minutes / people``.
+    """
     if people <= 0:
         raise ValueError("people must be >= 1")
     if workload < 0:
         raise ValueError("workload must be >= 0")
-    if break_minutes < 0:
-        raise ValueError("break_minutes must be >= 0")
-    elapsed = timedelta(hours=workload / people, minutes=break_minutes)
+    if team_break_minutes < 0:
+        raise ValueError("team_break_minutes must be >= 0")
+    elapsed = timedelta(hours=(workload + team_break_minutes / 60) / people)
     if elapsed >= timedelta(days=1):
         raise ValueError("finish time is more than a day after start")
     return (datetime.combine(_ANCHOR, start) + elapsed).time()
@@ -138,18 +144,27 @@ def plan_section(
     start: time,
     deadline: time,
     current_team: int,
-    break_minutes: float = 0,
+    team_break_minutes: float = 0,
+    breaks_before_deadline: bool = False,
 ) -> Plan:
     """Answer the three questions for one section in one call:
     how many people, when the current team finishes, and how hard the
     current team would have to push to make the deadline.
+
+    ``team_break_minutes`` is the total break time for the current team.
+    It always counts towards the finish time. It only reduces the time
+    available before the deadline if ``breaks_before_deadline`` is True,
+    because early-morning breaks are often taken after opening.
     """
+    if current_team <= 0:
+        raise ValueError("current_team must be >= 1")
     work = workload_hours(items, pace)
-    hours = available_hours(start, deadline, break_minutes)
+    per_person_break = team_break_minutes / current_team if breaks_before_deadline else 0
+    hours = available_hours(start, deadline, per_person_break)
     return Plan(
         workload_hours=work,
         available_hours=hours,
         people_needed=people_needed(work, hours),
-        finish_with_current_team=finish_time(start, work, current_team, break_minutes),
+        finish_with_current_team=finish_time(start, work, current_team, team_break_minutes),
         pace_factor_with_current_team=required_pace_factor(work, current_team, hours),
     )
