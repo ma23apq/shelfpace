@@ -22,7 +22,19 @@ be wrong. Later PRs will try to measure how wrong.
    "aisles clear" before opening. Choose the deadline you actually care about.
 7. **Totals add up rounded people.** The TOTAL row adds each section's
    rounded-up number, which assumes people are not split across sections.
-8. **Example pace numbers are invented.** They are not measurements from any
+8. **Monte Carlo ranges are guesses too.** Counts are drawn evenly from
+   their range, and each morning gets one pace factor from a triangular
+   distribution (most likely the usual pace). Real data may look different;
+   PR 6 will check this against logged mornings.
+9. **Sections are independent in the simulation.** In reality a bad morning
+   (late lorry, short staff) may hit every section at once, which would make
+   the TOTAL row's spread wider than shown.
+10. **"Chance of finishing" and "Finish P50" treat breaks differently.**
+    Finish times always include breaks. The chance and "Need by" columns
+    only count breaks if `--breaks-before-deadline` is set, matching the
+    `plan` command.
+11. **Everyone starts at the same time.** One start time per morning.
+12. **Example pace numbers are invented.** They are not measurements from any
    real store.
 
 None of these numbers should be used to judge an individual. The app only

@@ -1,6 +1,10 @@
 """Load section profiles (pace, team size, breaks and example deliveries)
 from a JSON file.
 
+A delivery count can be a single number (``12``) or a range (``[10, 14]``).
+The deterministic ``plan`` command uses the middle of a range; the
+``simulate`` command samples from it.
+
 A profile describes a *team*, never a person. See docs/DATA_POLICY.md.
 The file in ``examples/`` is made up.
 """
@@ -26,6 +30,8 @@ class Section:
     team: int
     team_break_minutes: float
     days: dict[str, list[LoadItem]]
+    ranges: dict[str, dict[str, tuple[float, float]]]
+    pace_spread: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -76,18 +82,49 @@ def _parse_section(name: str, raw: dict) -> Section:
         raw.get("team_break_minutes", 0), f"{name}: team_break_minutes", allow_zero=True
     )
 
+    spread = raw.get("pace_spread", 0)
+    if isinstance(spread, bool) or not isinstance(spread, (int, float)) or not 0 <= spread < 1:
+        raise ProfileError(
+            f"{name}: pace_spread must be a number from 0 to below 1, got {spread!r}"
+        )
+
     days: dict[str, list[LoadItem]] = {}
+    ranges: dict[str, dict[str, tuple[float, float]]] = {}
     for day, counts in raw["days"].items():
         items = []
+        day_ranges = {}
         for unit, count in counts.items():
             if unit not in pace:
                 raise ProfileError(f"{name}/{day}: no pace given for unit type {unit!r}")
-            items.append(
-                LoadItem(unit, _positive_number(count, f"{name}/{day}: {unit}", allow_zero=True))
-            )
+            low, high = _parse_count(count, f"{name}/{day}: {unit}")
+            day_ranges[unit] = (low, high)
+            items.append(LoadItem(unit, (low + high) / 2))
         days[day] = items
+        ranges[day] = day_ranges
 
-    return Section(name=name, pace=pace, team=team, team_break_minutes=breaks, days=days)
+    return Section(
+        name=name,
+        pace=pace,
+        team=team,
+        team_break_minutes=breaks,
+        days=days,
+        ranges=ranges,
+        pace_spread=float(spread),
+    )
+
+
+def _parse_count(value: object, what: str) -> tuple[float, float]:
+    """A count is a number or a ``[low, high]`` range."""
+    if isinstance(value, list):
+        if len(value) != 2:
+            raise ProfileError(f"{what}: a range must be [low, high], got {value!r}")
+        low = _positive_number(value[0], what, allow_zero=True)
+        high = _positive_number(value[1], what, allow_zero=True)
+        if low > high:
+            raise ProfileError(f"{what}: range low {low} is above high {high}")
+        return low, high
+    number = _positive_number(value, what, allow_zero=True)
+    return number, number
 
 
 def parse_profiles(raw: dict) -> Profiles:

@@ -55,3 +55,46 @@ def test_missing_file_is_a_clean_error(capsys):
     _, err = capsys.readouterr()
     assert code == 2
     assert err.startswith("error:")
+
+
+# --- simulate -----------------------------------------------------------------
+
+
+def sim(capsys, *args):
+    code = main(["simulate", EXAMPLE, "--runs", "2000", "--seed", "1", *args])
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def test_simulate_busy_day(capsys):
+    code, out, _ = sim(capsys, "--day", "busy")
+    assert code == 0
+    assert "Finish P90" in out
+    assert "Chance the usual team" in out
+    total = row(out, "TOTAL")
+    # needing more people for an earlier deadline
+    assert int(total[5]) >= int(total[6]) >= int(total[7])
+
+
+def test_simulate_is_repeatable_with_seed(capsys):
+    _, first, _ = sim(capsys, "--day", "quiet")
+    _, second, _ = sim(capsys, "--day", "quiet")
+    assert first == second
+
+
+def test_simulate_needs_at_least_the_plain_plan_at_high_confidence(capsys):
+    _, plan_out, _ = run(capsys, "--day", "busy")
+    _, sim_out, _ = sim(capsys, "--day", "busy", "--confidence", "0.95")
+    assert int(row(sim_out, "TOTAL")[5]) >= int(row(plan_out, "TOTAL")[4])
+
+
+def test_simulate_quiet_day_has_some_chance(capsys):
+    _, out, _ = sim(capsys, "--day", "quiet")
+    chances = [line.split() for line in out.splitlines() if line.startswith("chilled")][-1]
+    assert chances[-1] != "0%"
+
+
+def test_simulate_bad_confidence_is_a_clean_error(capsys):
+    code, _, err = sim(capsys, "--day", "busy", "--confidence", "2")
+    assert code == 2
+    assert "confidence" in err

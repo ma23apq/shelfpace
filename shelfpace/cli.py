@@ -1,27 +1,59 @@
-"""Command line: ``python -m shelfpace plan examples/sections.json --day busy``."""
+"""Command line.
+
+python -m shelfpace plan examples/sections.json --day busy
+python -m shelfpace simulate examples/sections.json --day busy
+"""
 
 from __future__ import annotations
 
 import argparse
+import random
 import sys
 from collections.abc import Sequence
+from datetime import datetime, timedelta
 
-from shelfpace.calculator import plan_section
+from shelfpace.calculator import available_hours, plan_section
 from shelfpace.profiles import ProfileError, Profiles, load_profiles, parse_clock
+from shelfpace.simulate import (
+    chance_of_finishing,
+    people_for_confidence,
+    percentile,
+    simulate_section,
+)
 
 
 def _fmt_time(t) -> str:
     return t.strftime("%H:%M")
 
 
-def render_plan(
-    profiles: Profiles, day: str, deadlines: Sequence, breaks_before_deadline: bool = False
-) -> str:
+def _clock_after(start, hours: float) -> str:
+    if hours >= 24:
+        return "next day"
+    return (datetime.combine(datetime.min, start) + timedelta(hours=hours)).strftime("%H:%M")
+
+
+def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
+    widths = [max(len(r[i]) for r in [headers, *rows]) for i in range(len(headers))]
+
+    def line(cells: list[str]) -> str:
+        return "  ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True)).rstrip()
+
+    return [line(headers), line(["-" * w for w in widths]), *[line(r) for r in rows]]
+
+
+def _sections_for_day(profiles: Profiles, day: str):
     sections = [s for s in profiles.sections.values() if day in s.days]
     if not sections:
         raise ProfileError(
             f"no section has a day called {day!r}; choose from {profiles.day_names()}"
         )
+    return sections
+
+
+def render_plan(
+    profiles: Profiles, day: str, deadlines: Sequence, breaks_before_deadline: bool = False
+) -> str:
+    sections = _sections_for_day(profiles, day)
 
     headers = ["Section", "Work (h)", "Team", "Team finishes"] + [
         f"Need by {_fmt_time(d)}" for d in deadlines
@@ -67,19 +99,100 @@ def render_plan(
         + [str(n) for n in totals_needed]
     )
 
-    widths = [max(len(r[i]) for r in [headers, *rows]) for i in range(len(headers))]
-
-    def line(cells: list[str]) -> str:
-        return "  ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True)).rstrip()
-
     out = [
         f"Day: {day}   Start: {_fmt_time(profiles.start)}",
-        line(headers),
-        line(["-" * w for w in widths]),
-        *[line(r) for r in rows],
+        *_table(headers, rows),
         "",
         "Team-level estimates only. 'Need by' assumes extra people speed things up",
         "in proportion, which is optimistic. See docs/ASSUMPTIONS.md.",
+    ]
+    return "\n".join(out)
+
+
+def render_simulation(
+    profiles: Profiles,
+    day: str,
+    deadlines: Sequence,
+    runs: int = 10_000,
+    confidence: float = 0.8,
+    seed: int | None = None,
+    breaks_before_deadline: bool = False,
+) -> str:
+    sections = _sections_for_day(profiles, day)
+    rng = random.Random(seed)
+    start = profiles.start
+
+    sims = [
+        simulate_section(
+            name=sec.name,
+            ranges=sec.ranges[day],
+            pace=sec.pace,
+            team=sec.team,
+            team_break_minutes=sec.team_break_minutes,
+            pace_spread=sec.pace_spread,
+            runs=runs,
+            rng=rng,
+        )
+        for sec in sections
+    ]
+
+    def hours_for(sim, deadline) -> float:
+        per_person_break = sim.break_hours_per_person * 60 if breaks_before_deadline else 0
+        return available_hours(start, deadline, per_person_break)
+
+    pct = f"{confidence:.0%}"
+    need_headers = [f"Need by {_fmt_time(d)}" for d in deadlines]
+    headers = ["Section", "Work P10-P90 (h)", "Team", "Finish P50", "Finish P90", *need_headers]
+    rows = []
+    totals_needed = [0] * len(deadlines)
+    for sim in sims:
+        needs = [people_for_confidence(sim.work, hours_for(sim, d), confidence) for d in deadlines]
+        for i, n in enumerate(needs):
+            totals_needed[i] += n
+        rows.append(
+            [
+                sim.name,
+                f"{percentile(sim.work, 0.1):.1f}-{percentile(sim.work, 0.9):.1f}",
+                str(sim.team),
+                _clock_after(start, percentile(sim.finish, 0.5)),
+                _clock_after(start, percentile(sim.finish, 0.9)),
+                *[str(n) for n in needs],
+            ]
+        )
+    total_work = [sum(ws) for ws in zip(*(s.work for s in sims), strict=True)]
+    latest = [max(fs) for fs in zip(*(s.finish for s in sims), strict=True)]
+    rows.append(
+        [
+            "TOTAL",
+            f"{percentile(total_work, 0.1):.1f}-{percentile(total_work, 0.9):.1f}",
+            str(sum(s.team for s in sims)),
+            _clock_after(start, percentile(latest, 0.5)),
+            _clock_after(start, percentile(latest, 0.9)),
+            *[str(n) for n in totals_needed],
+        ]
+    )
+
+    chance_rows = [
+        [
+            sim.name,
+            *[
+                f"{chance_of_finishing(sim.work, sim.team, hours_for(sim, d)):.0%}"
+                for d in deadlines
+            ],
+        ]
+        for sim in sims
+    ]
+
+    out = [
+        f"Day: {day}   Start: {_fmt_time(start)}   Runs: {runs}   "
+        f"'Need by' = people to finish on {pct} of mornings",
+        *_table(headers, rows),
+        "",
+        "Chance the usual team has finished shelving by:",
+        *_table(["Section", *[_fmt_time(d) for d in deadlines]], chance_rows),
+        "",
+        "Team-level estimates from made-up ranges. Sections are simulated",
+        "independently. See docs/ASSUMPTIONS.md.",
     ]
     return "\n".join(out)
 
@@ -102,6 +215,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="assume breaks are taken before the deadline",
     )
+
+    sim = sub.add_parser("simulate", help="Monte Carlo: chances and people needed from ranges")
+    sim.add_argument("profiles", help="path to a profile JSON file")
+    sim.add_argument("--day", required=True, help="which day in the file, e.g. busy")
+    sim.add_argument("--deadline", action="append", metavar="HH:MM", help="repeatable")
+    sim.add_argument("--runs", type=int, default=10_000, help="simulated mornings (default 10000)")
+    sim.add_argument(
+        "--confidence",
+        type=float,
+        default=0.8,
+        help="share of mornings that must finish in time (default 0.8)",
+    )
+    sim.add_argument("--seed", type=int, help="random seed, for repeatable results")
+    sim.add_argument("--breaks-before-deadline", action="store_true")
     return parser
 
 
@@ -110,7 +237,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         profiles = load_profiles(args.profiles)
         deadlines = [parse_clock(d) for d in args.deadline] if args.deadline else profiles.deadlines
-        print(render_plan(profiles, args.day, deadlines, args.breaks_before_deadline))
+        if args.command == "plan":
+            print(render_plan(profiles, args.day, deadlines, args.breaks_before_deadline))
+        else:
+            print(
+                render_simulation(
+                    profiles,
+                    args.day,
+                    deadlines,
+                    runs=args.runs,
+                    confidence=args.confidence,
+                    seed=args.seed,
+                    breaks_before_deadline=args.breaks_before_deadline,
+                )
+            )
     except (ProfileError, OSError, ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
