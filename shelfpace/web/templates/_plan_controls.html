@@ -1,0 +1,20 @@
+<form class="grid card" method="get">
+  <div>
+    <label for="day">Example day</label>
+    <select id="day" name="day">
+      {% for d in days %}<option value="{{ d }}" {% if d == day %}selected{% endif %}>{{ d }}</option>{% endfor %}
+    </select>
+  </div>
+  {% for i in range(3) %}
+  <div>
+    <label for="deadline{{ i }}">Deadline {{ i + 1 }}</label>
+    <input id="deadline{{ i }}" name="deadline" type="time"
+           value="{{ deadlines[i].strftime('%H:%M') if deadlines|length > i else '' }}">
+  </div>
+  {% endfor %}
+  <div class="check">
+    <input id="bbd" type="checkbox" name="breaks_before_deadline" value="1" {% if bbd %}checked{% endif %}>
+    <label for="bbd" style="margin:0">Breaks before deadline</label>
+  </div>
+  <div><button type="submit">Update</button></div>
+</form>

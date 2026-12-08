@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Simulate · shelfpace{% endblock %}
+{% block content %}
+<h1>Simulate</h1>
+<p class="muted">{{ "{:,}".format(runs) }} made-up mornings per section. Delivery counts vary within
+their ranges and each morning can go faster or slower than usual.</p>
+{% set confidence_value = confidence %}
+<form class="grid card" method="get">
+  <div>
+    <label for="day">Example day</label>
+    <select id="day" name="day">
+      {% for d in days %}<option value="{{ d }}" {% if d == day %}selected{% endif %}>{{ d }}</option>{% endfor %}
+    </select>
+  </div>
+  {% for i in range(3) %}
+  <div>
+    <label for="deadline{{ i }}">Deadline {{ i + 1 }}</label>
+    <input id="deadline{{ i }}" name="deadline" type="time"
+           value="{{ deadlines[i].strftime('%H:%M') if deadlines|length > i else '' }}">
+  </div>
+  {% endfor %}
+  <div>
+    <label for="confidence">Finish on this share of mornings</label>
+    <select id="confidence" name="confidence">
+      {% for c in [0.5, 0.8, 0.9, 0.95] %}
+      <option value="{{ c }}" {% if (c - confidence_value)|abs < 0.001 %}selected{% endif %}>{{ (c * 100)|int }}%</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="check">
+    <input id="bbd" type="checkbox" name="breaks_before_deadline" value="1" {% if bbd %}checked{% endif %}>
+    <label for="bbd" style="margin:0">Breaks before deadline</label>
+  </div>
+  <div><button type="submit">Update</button></div>
+</form>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+{% if tables %}
+  {% set headers, rows, chance_headers, chance_rows = tables %}
+  <h2>People needed on {{ (confidence * 100)|int }}% of mornings</h2>
+  {% include "_table.html" %}
+  <p class="muted">P50 / P90: the usual team has finished by this time on half / 90% of mornings,
+  breaks included.</p>
+  <h2>Chance the usual team has finished by</h2>
+  {% set headers, rows = chance_headers, chance_rows %}
+  {% include "_table.html" %}
+  <p class="muted">Sections are simulated independently. A bad morning that hits every section at
+  once would make the total spread wider.</p>
+{% endif %}
+{% endblock %}

@@ -3,13 +3,17 @@
 The log turns guesses into measurements. Later PRs use it to work out each
 section's real pace and fixed overhead.
 
-**Your log stays on your machine.** It is saved to `data/private/shelfpace.db`,
-which git ignores. Never commit it, attach it to an issue, or paste it into a
-pull request.
+**Your log never goes in the repository.** Locally it is saved to
+`data/private/shelfpace.db`, which git ignores. On a server it is saved where
+`SHELFPACE_DB` points, outside the repository folder. Never commit it, attach
+it to an issue, or paste it into a pull request.
 
 ## Recording a morning
 
-One entry per section per morning, after the shift:
+**On a phone:** log in on the web app's **Log** page, pick the section, fill in
+the boxes and press Save. The form remembers the last section you used.
+
+**From the command line,** one entry per section per morning:
 
 ```bash
 python -m shelfpace log add --section chilled --team 3 --finish 11:10 --break 45 --units cage=17

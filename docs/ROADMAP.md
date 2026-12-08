@@ -9,8 +9,8 @@ next one starts.
 | 2 | Example data + CLI | Made-up section profiles (JSON), `python -m shelfpace plan ...`, several deadlines, team break minutes | done |
 | 3 | Monte Carlo | Ranges instead of single values for counts and pace; "chance of finishing by 6:30 with N people", `simulate` command | done (v0.3.0) |
 | 4 | Fixed overhead | `overhead_hours` per section for date checks and rotation, in plan and simulate | done |
-| 5 | SQLite log | `log add/list/export/delete`: section, date, unit counts, team size, start, finish, team break minutes. Local only, no names | **this PR** |
-| 6 | Flask UI | Form to log a morning and view a plan; runs locally only | planned |
+| 5 | SQLite log | `log add/list/export/delete`: section, date, unit counts, team size, start, finish, team break minutes. Local only, no names | done |
+| 6 | Flask web app | Public demo (plan, simulate) on made-up data; password-protected phone-friendly log; PythonAnywhere deploy guide | **this PR** |
 | 7 | Pace from logs | Estimate team-level pace per unit type **and fixed overhead** from logged mornings (pandas). Needs both busy and quiet mornings | planned |
 | 8 | Regression model | scikit-learn model of finish time; only once there are enough logged mornings, and compared honestly against the plain calculator | planned |
 | 9 | Recommendations | Quiet days: suggest moving people between sections. Busy days, when every section is short: suggest priorities and how many extra people each deadline needs | planned |

@@ -1,0 +1,2 @@
+# Runtime dependencies for hosting (e.g. PythonAnywhere). Dev tools are in pyproject.toml [dev].
+flask>=3.0
