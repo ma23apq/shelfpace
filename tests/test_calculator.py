@@ -18,6 +18,7 @@ PACE = {"dolly": 2.0, "cage": 1.5, "pallet": 0.5}
 
 # --- workload_hours -------------------------------------------------------
 
+
 def test_workload_single_type():
     assert workload_hours([LoadItem("dolly", 10)], PACE) == pytest.approx(5.0)
 
@@ -55,6 +56,7 @@ def test_load_item_rejects_empty_type():
 
 # --- available_hours ------------------------------------------------------
 
+
 def test_available_hours_simple():
     assert available_hours(time(4, 0), time(6, 30)) == pytest.approx(2.5)
 
@@ -75,13 +77,14 @@ def test_available_hours_break_too_long_raises():
 
 # --- people_needed --------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "work, hours, expected",
     [
-        (5.0, 2.5, 2),   # exact
-        (5.1, 2.5, 3),   # just over rounds up
-        (0.0, 2.5, 0),   # nothing to do
-        (0.1, 2.5, 1),   # tiny job still needs someone
+        (5.0, 2.5, 2),  # exact
+        (5.1, 2.5, 3),  # just over rounds up
+        (0.0, 2.5, 0),  # nothing to do
+        (0.1, 2.5, 1),  # tiny job still needs someone
     ],
 )
 def test_people_needed_rounds_up(work, hours, expected):
@@ -100,6 +103,7 @@ def test_people_needed_rejects_zero_hours():
 
 # --- finish_time ----------------------------------------------------------
 
+
 def test_finish_time_one_person():
     assert finish_time(time(4, 0), workload=7, people=1) == time(11, 0)
 
@@ -109,7 +113,17 @@ def test_finish_time_more_people_finish_sooner():
 
 
 def test_finish_time_includes_break():
-    assert finish_time(time(4, 0), workload=2, people=1, break_minutes=15) == time(6, 15)
+    assert finish_time(time(4, 0), workload=2, people=1, team_break_minutes=15) == time(6, 15)
+
+
+def test_finish_time_team_break_is_shared():
+    # 2 people, 4 h of work, 15 + 45 = 60 break minutes -> (4 + 1) / 2 = 2.5 h
+    assert finish_time(time(4, 0), workload=4, people=2, team_break_minutes=60) == time(6, 30)
+
+
+def test_finish_time_rejects_negative_break():
+    with pytest.raises(ValueError):
+        finish_time(time(4, 0), workload=1, people=1, team_break_minutes=-5)
 
 
 def test_finish_time_rejects_zero_people():
@@ -124,6 +138,7 @@ def test_finish_time_rejects_past_midnight():
 
 # --- required_pace_factor -------------------------------------------------
 
+
 def test_pace_factor_exactly_enough():
     assert required_pace_factor(5, people=2, hours=2.5) == pytest.approx(1.0)
 
@@ -134,6 +149,7 @@ def test_pace_factor_understaffed():
 
 
 # --- plan_section (integration) -------------------------------------------
+
 
 def test_plan_section_worked_example():
     """Made-up 'busy day' section: 1 person, work takes ~7 h, opens 6:30."""
@@ -149,3 +165,38 @@ def test_plan_section_worked_example():
     assert plan.people_needed == 3
     assert plan.finish_with_current_team == time(11, 0)
     assert plan.pace_factor_with_current_team == pytest.approx(2.8)
+
+
+def test_plan_section_breaks_after_deadline_do_not_reduce_time():
+    plan = plan_section(
+        items=[LoadItem("dolly", 10)],
+        pace=PACE,
+        start=time(4, 0),
+        deadline=time(6, 30),
+        current_team=2,
+        team_break_minutes=30,
+    )
+    assert plan.available_hours == pytest.approx(2.5)
+    assert plan.people_needed == 2
+    # (5 h work + 0.5 h breaks) / 2 people = 2.75 h -> 06:45
+    assert plan.finish_with_current_team == time(6, 45)
+
+
+def test_plan_section_breaks_before_deadline_reduce_time():
+    plan = plan_section(
+        items=[LoadItem("dolly", 10)],
+        pace=PACE,
+        start=time(4, 0),
+        deadline=time(6, 30),
+        current_team=2,
+        team_break_minutes=30,
+        breaks_before_deadline=True,
+    )
+    # 15 min average per person -> 2.25 h each; 5 / 2.25 = 2.2 -> 3 people
+    assert plan.available_hours == pytest.approx(2.25)
+    assert plan.people_needed == 3
+
+
+def test_plan_section_rejects_empty_team():
+    with pytest.raises(ValueError):
+        plan_section([LoadItem("dolly", 1)], PACE, time(4, 0), time(6, 30), current_team=0)

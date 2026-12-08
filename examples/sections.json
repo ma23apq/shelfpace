@@ -1,0 +1,52 @@
+{
+  "note": "MADE-UP EXAMPLE DATA. Not taken from any real store. Pace = units one person shelves per hour, team average.",
+  "start": "04:00",
+  "deadlines": ["06:30", "07:00", "08:00"],
+  "sections": {
+    "chilled": {
+      "pace": {"cage": 0.9},
+      "team": 3,
+      "team_break_minutes": 45,
+      "days": {
+        "busy": {"cage": 19},
+        "quiet": {"cage": 8}
+      }
+    },
+    "produce": {
+      "pace": {
+        "big_tray_pallet": 0.8,
+        "small_tray_pallet": 1.2,
+        "flower_pallet": 1.0,
+        "banana_pallet": 1.5,
+        "boxed_dolly": 1.2,
+        "salad_dolly": 1.0
+      },
+      "team": 2,
+      "team_break_minutes": 45,
+      "days": {
+        "busy": {
+          "big_tray_pallet": 5,
+          "small_tray_pallet": 2,
+          "flower_pallet": 1,
+          "banana_pallet": 2,
+          "boxed_dolly": 3,
+          "salad_dolly": 2
+        },
+        "quiet": {
+          "big_tray_pallet": 3,
+          "small_tray_pallet": 1,
+          "boxed_dolly": 1
+        }
+      }
+    },
+    "meat": {
+      "pace": {"dolly": 1.8},
+      "team": 1,
+      "team_break_minutes": 20,
+      "days": {
+        "busy": {"dolly": 13},
+        "quiet": {"dolly": 6}
+      }
+    }
+  }
+}

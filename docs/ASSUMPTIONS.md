@@ -13,10 +13,16 @@ be wrong. Later PRs will try to measure how wrong.
 4. **No setup or clear-up time.** Moving cages to the shop floor, cardboard
    and cage returns are not counted separately. They should be folded into
    pace for now.
-5. **Breaks are a single block** taken out of the available time.
+5. **Breaks are a team total, spread evenly.** A team with 15 + 30 minutes
+   of breaks is treated as each person losing 22.5 minutes. By default breaks
+   are assumed to happen *after* the deadline, so they delay the finish time
+   but do not reduce the people needed. Use `--breaks-before-deadline` if
+   that is wrong for you.
 6. **Opening time is the deadline.** It may be more useful to aim for
    "aisles clear" before opening. Choose the deadline you actually care about.
-7. **Example pace numbers are invented.** They are not measurements from any
+7. **Totals add up rounded people.** The TOTAL row adds each section's
+   rounded-up number, which assumes people are not split across sections.
+8. **Example pace numbers are invented.** They are not measurements from any
    real store.
 
 None of these numbers should be used to judge an individual. The app only
