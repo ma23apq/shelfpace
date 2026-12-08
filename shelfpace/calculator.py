@@ -13,8 +13,8 @@ Pace is always a team average for a section. This module never models,
 stores or estimates the speed of an individual colleague.
 
 Different load types (cages, dollies, pallets of trays...) take different
-amounts of effort, so each type has its own pace. Workload is the sum over
-types of ``count / pace``.
+amounts of effort, so each type has its own pace. Workload is a fixed
+overhead (date checks, rotation) plus the sum over types of ``count / pace``.
 
 Known simplifications (see docs/ASSUMPTIONS.md):
 * Adding people is assumed to speed the work up linearly. In real aisles,
@@ -48,13 +48,20 @@ class LoadItem:
             raise ValueError(f"count for {self.unit_type!r} must be >= 0, got {self.count}")
 
 
-def workload_hours(items: Iterable[LoadItem], pace: Mapping[str, float]) -> float:
+def workload_hours(
+    items: Iterable[LoadItem], pace: Mapping[str, float], overhead_hours: float = 0
+) -> float:
     """Total work in person-hours.
 
     ``pace`` maps unit type -> units one person shelves per hour
     (team-level average).
+
+    ``overhead_hours`` is fixed work that takes about the same time every
+    morning whatever the delivery size, such as date checks and rotation.
     """
-    total = 0.0
+    if overhead_hours < 0:
+        raise ValueError("overhead_hours must be >= 0")
+    total = float(overhead_hours)
     for item in items:
         if item.unit_type not in pace:
             raise KeyError(f"no pace given for unit type {item.unit_type!r}")
@@ -146,6 +153,7 @@ def plan_section(
     current_team: int,
     team_break_minutes: float = 0,
     breaks_before_deadline: bool = False,
+    overhead_hours: float = 0,
 ) -> Plan:
     """Answer the three questions for one section in one call:
     how many people, when the current team finishes, and how hard the
@@ -158,7 +166,7 @@ def plan_section(
     """
     if current_team <= 0:
         raise ValueError("current_team must be >= 1")
-    work = workload_hours(items, pace)
+    work = workload_hours(items, pace, overhead_hours)
     per_person_break = team_break_minutes / current_team if breaks_before_deadline else 0
     hours = available_hours(start, deadline, per_person_break)
     return Plan(

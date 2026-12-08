@@ -145,3 +145,36 @@ def test_people_for_confidence_achieves_the_confidence():
 def test_people_for_confidence_rejects_bad_confidence(confidence):
     with pytest.raises(ValueError):
         people_for_confidence([1.0], 2.5, confidence)
+
+
+# --- fixed overhead -----------------------------------------------------------
+
+
+def test_overhead_added_to_every_run_unscaled():
+    with_overhead = simulate_section(
+        "x",
+        {"dolly": (10, 14)},
+        PACE,
+        team=1,
+        pace_spread=0.2,
+        runs=500,
+        rng=random.Random(3),
+        overhead_hours=2,
+    )
+    without = simulate_section(
+        "x",
+        {"dolly": (10, 14)},
+        PACE,
+        team=1,
+        pace_spread=0.2,
+        runs=500,
+        rng=random.Random(3),
+    )
+    assert all(
+        a == pytest.approx(b + 2) for a, b in zip(with_overhead.work, without.work, strict=True)
+    )
+
+
+def test_simulate_rejects_negative_overhead():
+    with pytest.raises(ValueError):
+        simulate_section("x", {"dolly": (1, 2)}, PACE, team=1, overhead_hours=-1)

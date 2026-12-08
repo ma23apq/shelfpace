@@ -12,6 +12,9 @@ Each simulated morning draws:
   between ``1 - pace_spread`` and ``1 + pace_spread``, most likely 1.0.
   A good or bad morning affects all unit types together.
 
+A section's fixed overhead (date checks, rotation) is added to every run
+unchanged: it is not drawn from a range and the pace factor does not apply.
+
 Sections are simulated independently. Everything is team-level.
 """
 
@@ -57,6 +60,7 @@ def simulate_section(
     pace_spread: float = 0.0,
     runs: int = 10_000,
     rng: random.Random | None = None,
+    overhead_hours: float = 0,
 ) -> SectionSimulation:
     if runs < 1:
         raise ValueError("runs must be >= 1")
@@ -66,6 +70,8 @@ def simulate_section(
         raise ValueError("pace_spread must be from 0 to below 1")
     if team_break_minutes < 0:
         raise ValueError("team_break_minutes must be >= 0")
+    if overhead_hours < 0:
+        raise ValueError("overhead_hours must be >= 0")
     for unit, rate in pace.items():
         if rate <= 0:
             raise ValueError(f"pace for {unit!r} must be > 0")
@@ -80,7 +86,7 @@ def simulate_section(
     for _ in range(runs):
         base = sum(_draw_count(rng, lo, hi) / pace[unit] for unit, (lo, hi) in ranges.items())
         factor = rng.triangular(1 - pace_spread, 1 + pace_spread, 1) if pace_spread else 1.0
-        w = base / factor
+        w = overhead_hours + base / factor
         work.append(w)
         finish.append(w / team + break_hours)
     return SectionSimulation(name, team, break_hours, work, finish)
