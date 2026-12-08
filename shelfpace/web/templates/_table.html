@@ -1,0 +1,8 @@
+<div class="table-wrap"><table>
+  <tr>{% for h in headers %}<th class="{{ '' if loop.first else 'num' }}">{{ h }}</th>{% endfor %}</tr>
+  {% for row in rows %}
+  <tr class="{{ 'total' if row[0] == 'TOTAL' else '' }}">
+    {% for cell in row %}<td class="{{ '' if loop.first else 'num' }}">{{ cell }}</td>{% endfor %}
+  </tr>
+  {% endfor %}
+</table></div>

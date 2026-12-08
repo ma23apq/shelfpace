@@ -20,4 +20,11 @@
   been told is confidential.
 - The default log location is `data/private/shelfpace.db`. Exported CSVs
   should go in `data/private/` too.
+- On a hosted server, the log database lives outside the repository folder
+  (`SHELFPACE_DB`, see docs/DEPLOY.md) and only the owner can log in. The
+  public pages show made-up example data only.
+- Secrets (secret key, password hash) are set on the server and never
+  committed.
+- Delivery counts in the log are what the owner counts on the shop floor as
+  part of the job, not figures copied from store systems.
 - If in doubt, leave it out.

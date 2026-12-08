@@ -52,9 +52,10 @@ def _sections_for_day(profiles: Profiles, day: str):
     return sections
 
 
-def render_plan(
+def plan_table(
     profiles: Profiles, day: str, deadlines: Sequence, breaks_before_deadline: bool = False
-) -> str:
+) -> tuple[list[str], list[list[str]]]:
+    """Headers and rows for the plan table. The last row is TOTAL."""
     sections = _sections_for_day(profiles, day)
 
     headers = ["Section", "Work (h)", "Team", "Team finishes"] + [
@@ -101,7 +102,13 @@ def render_plan(
         ["TOTAL", f"{total_work:.1f}", str(total_team), _fmt_time(latest_finish)]
         + [str(n) for n in totals_needed]
     )
+    return headers, rows
 
+
+def render_plan(
+    profiles: Profiles, day: str, deadlines: Sequence, breaks_before_deadline: bool = False
+) -> str:
+    headers, rows = plan_table(profiles, day, deadlines, breaks_before_deadline)
     out = [
         f"Day: {day}   Start: {_fmt_time(profiles.start)}",
         *_table(headers, rows),
@@ -112,7 +119,7 @@ def render_plan(
     return "\n".join(out)
 
 
-def render_simulation(
+def simulation_tables(
     profiles: Profiles,
     day: str,
     deadlines: Sequence,
@@ -120,7 +127,8 @@ def render_simulation(
     confidence: float = 0.8,
     seed: int | None = None,
     breaks_before_deadline: bool = False,
-) -> str:
+):
+    """Return ``(headers, rows, chance_headers, chance_rows)``."""
     sections = _sections_for_day(profiles, day)
     rng = random.Random(seed)
     start = profiles.start
@@ -144,7 +152,6 @@ def render_simulation(
         per_person_break = sim.break_hours_per_person * 60 if breaks_before_deadline else 0
         return available_hours(start, deadline, per_person_break)
 
-    pct = f"{confidence:.0%}"
     need_headers = [f"Need by {_fmt_time(d)}" for d in deadlines]
     headers = ["Section", "Work P10-P90 (h)", "Team", "Finish P50", "Finish P90", *need_headers]
     rows = []
@@ -187,13 +194,31 @@ def render_simulation(
         for sim in sims
     ]
 
+    chance_headers = ["Section", *[_fmt_time(d) for d in deadlines]]
+    return headers, rows, chance_headers, chance_rows
+
+
+def render_simulation(
+    profiles: Profiles,
+    day: str,
+    deadlines: Sequence,
+    runs: int = 10_000,
+    confidence: float = 0.8,
+    seed: int | None = None,
+    breaks_before_deadline: bool = False,
+) -> str:
+    headers, rows, chance_headers, chance_rows = simulation_tables(
+        profiles, day, deadlines, runs, confidence, seed, breaks_before_deadline
+    )
+    start = profiles.start
+    pct = f"{confidence:.0%}"
     out = [
         f"Day: {day}   Start: {_fmt_time(start)}   Runs: {runs}   "
         f"'Need by' = people to finish on {pct} of mornings",
         *_table(headers, rows),
         "",
         "Chance the usual team has finished shelving by:",
-        *_table(["Section", *[_fmt_time(d) for d in deadlines]], chance_rows),
+        *_table(chance_headers, chance_rows),
         "",
         "Team-level estimates from made-up ranges. Sections are simulated",
         "independently. See docs/ASSUMPTIONS.md.",
@@ -262,6 +287,8 @@ def build_parser() -> argparse.ArgumentParser:
     exp.add_argument("csv", help="output file, or - for the screen")
     exp.add_argument("--section")
 
+    sub.add_parser("hash-password", help="make a password hash for the web app's owner login")
+
     rm = log_sub.add_parser("delete", help="remove one entry")
     rm.add_argument("--section", required=True)
     rm.add_argument("--date", type=date.fromisoformat, required=True)
@@ -279,6 +306,22 @@ def _parse_units(pairs: Sequence[str]) -> dict[str, float]:
         except ValueError as exc:
             raise morning_log.LogError(f"count for {unit!r} must be a number") from exc
     return units
+
+
+def hash_password() -> int:
+    import getpass
+
+    from werkzeug.security import generate_password_hash
+
+    first = getpass.getpass("New password (12+ characters): ")
+    if len(first) < 12:
+        print("error: use at least 12 characters", file=sys.stderr)
+        return 2
+    if getpass.getpass("Again: ") != first:
+        print("error: passwords did not match", file=sys.stderr)
+        return 2
+    print(generate_password_hash(first))
+    return 0
 
 
 def run_log(args) -> None:
@@ -341,6 +384,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "log":
             run_log(args)
             return 0
+        if args.command == "hash-password":
+            return hash_password()
         profiles = load_profiles(args.profiles)
         deadlines = [parse_clock(d) for d in args.deadline] if args.deadline else profiles.deadlines
         if args.command == "plan":

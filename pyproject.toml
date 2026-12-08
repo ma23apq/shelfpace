@@ -4,18 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shelfpace"
-version = "0.5.0"
+version = "0.6.0"
 description = "Team-level estimates of how many colleagues are needed to shelve a delivery before opening."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = []
+dependencies = ["flask>=3.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [tool.setuptools.packages.find]
 include = ["shelfpace*"]
+
+[tool.setuptools.package-data]
+"shelfpace.web" = ["templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

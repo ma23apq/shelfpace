@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Log · shelfpace{% endblock %}
+{% block content %}
+<h1>Log a morning</h1>
+<p class="muted">Team level only: record the team size, never names.</p>
+
+<form class="grid card" method="post" id="log-form">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div>
+    <label for="section">Section</label>
+    <select id="section" name="section" required>
+      <option value="">Choose…</option>
+      {% for name in sections %}
+      <option value="{{ name }}" {% if form.get('section') == name %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div><label for="date">Date</label>
+    <input id="date" name="date" type="date" value="{{ form.get('date', today) }}" required></div>
+  <div><label for="team">Team size</label>
+    <input id="team" name="team" type="number" min="1" inputmode="numeric" value="{{ form.get('team', '') }}" required></div>
+  <div><label for="start">Start</label>
+    <input id="start" name="start" type="time" value="{{ form.get('start', '04:00') }}" required></div>
+  <div><label for="finish">Finish</label>
+    <input id="finish" name="finish" type="time" value="{{ form.get('finish', '') }}" required></div>
+  <div><label for="breaks">Team break minutes (total)</label>
+    <input id="breaks" name="breaks" type="number" min="0" inputmode="numeric" value="{{ form.get('breaks', '0') }}"></div>
+
+  {% for name, s in sections.items() %}
+  <fieldset class="units" data-section="{{ name }}">
+    <legend>{{ name }}: what you counted</legend>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem">
+    {% for unit in s.pace %}
+      {% set key = 'units__' ~ name ~ '__' ~ unit %}
+      <div><label for="{{ key }}">{{ unit.replace('_', ' ') }}</label>
+        <input id="{{ key }}" name="{{ key }}" type="number" min="0" step="any" inputmode="decimal" value="{{ form.get(key, '') }}"></div>
+    {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+
+  <div style="grid-column:1 / -1"><label for="notes">Note (optional, no names)</label>
+    <input id="notes" name="notes" maxlength="200" placeholder="e.g. late lorry" value="{{ form.get('notes', '') }}"></div>
+  <div class="check" style="grid-column:1 / -1">
+    <input id="replace" type="checkbox" name="replace" value="1">
+    <label for="replace" style="margin:0">Replace an existing entry for this date and section</label>
+  </div>
+  <div><button type="submit">Save</button></div>
+</form>
+
+<h2>Logged mornings ({{ total }})</h2>
+{% if mornings %}
+<p><a href="{{ url_for('log_export') }}">Download CSV</a></p>
+<div class="table-wrap"><table>
+  <tr><th>Date</th><th>Section</th><th class="num">Team</th><th class="num">Finish</th>
+      <th class="num">Breaks</th><th class="num">Hours</th><th>Units</th><th></th></tr>
+  {% for m in mornings %}
+  <tr>
+    <td>{{ m.date.strftime('%a %d %b') }}</td><td>{{ m.section }}</td>
+    <td class="num">{{ m.team_size }}</td><td class="num">{{ m.finish.strftime('%H:%M') }}</td>
+    <td class="num">{{ '%g'|format(m.team_break_minutes) }}</td>
+    <td class="num">{{ '%.2f'|format(m.observed_work_hours) }}</td>
+    <td class="wrap">{% for u, c in m.units.items() %}{{ u }}={{ '%g'|format(c) }} {% endfor %}{% if m.notes %}<span class="muted">· {{ m.notes }}</span>{% endif %}</td>
+    <td>
+      <form method="post" action="{{ url_for('log_delete') }}"
+            onsubmit="return confirm('Delete {{ m.section }} {{ m.date }}?')">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="date" value="{{ m.date.isoformat() }}">
+        <input type="hidden" name="section" value="{{ m.section }}">
+        <button class="small" type="submit">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% if total > mornings|length %}<p class="muted">Showing the latest {{ mornings|length }}. The CSV has all of them.</p>{% endif %}
+{% else %}
+<p class="muted">Nothing logged yet.</p>
+{% endif %}
+
+<script>
+  // Show only the chosen section's unit boxes. Without JavaScript all are shown,
+  // and the server only reads the chosen section's boxes anyway.
+  (function () {
+    var select = document.getElementById("section");
+    function update() {
+      document.querySelectorAll("fieldset.units").forEach(function (f) {
+        f.style.display = (!select.value || f.dataset.section === select.value) ? "" : "none";
+      });
+    }
+    select.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}

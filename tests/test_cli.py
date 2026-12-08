@@ -162,3 +162,28 @@ def test_log_finish_before_start_is_clean_error(capsys, tmp_path):
 def test_default_db_folder_is_git_ignored():
     gitignore = (Path(__file__).resolve().parent.parent / ".gitignore").read_text()
     assert "data/private/" in gitignore and "*.db" in gitignore
+
+
+# --- hash-password --------------------------------------------------------------
+
+
+def test_hash_password_prints_a_checkable_hash(capsys, monkeypatch):
+    from werkzeug.security import check_password_hash
+
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "correct horse battery")
+    assert main(["hash-password"]) == 0
+    printed = capsys.readouterr().out.strip()
+    assert check_password_hash(printed, "correct horse battery")
+
+
+def test_hash_password_rejects_short(capsys, monkeypatch):
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "short")
+    assert main(["hash-password"]) == 2
+    assert "12 characters" in capsys.readouterr().err
+
+
+def test_hash_password_rejects_mismatch(capsys, monkeypatch):
+    answers = iter(["correct horse battery", "something else entirely"])
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": next(answers))
+    assert main(["hash-password"]) == 2
+    assert "did not match" in capsys.readouterr().err

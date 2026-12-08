@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>How many people does a delivery need?</h1>
+<p>shelfpace estimates how many colleagues a supermarket department needs to shelve
+a morning delivery before the store opens, and when the usual team will finish.</p>
+
+<div class="note">The demo runs on <strong>made-up example data</strong>. It works at team level
+only and never measures individual people.</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Try it</h2>
+  <p><a href="{{ url_for('plan') }}"><strong>Plan</strong></a>: one estimate per section from
+     <code>workload / (pace × time)</code>, plus a fixed overhead for date checks and rotation.</p>
+  <p><a href="{{ url_for('simulate') }}"><strong>Simulate</strong></a>: Monte Carlo over
+     {{ "{:,}".format(3000) }} made-up mornings, giving a range of finish times, the people needed
+     on most mornings, and the chance the usual team finishes by each deadline.</p>
+</div>
+
+<h2>Example sections</h2>
+<div class="table-wrap"><table>
+  <tr><th>Section</th><th class="num">Usual team</th><th class="num">Fixed overhead (h)</th><th>Unit types</th></tr>
+  {% for s in sections.values() %}
+  <tr><td>{{ s.name }}</td><td class="num">{{ s.team }}</td><td class="num">{{ "%.1f"|format(s.overhead_hours) }}</td>
+      <td class="wrap">{{ s.pace|join(", ")|replace("_", " ") }}</td></tr>
+  {% endfor %}
+</table></div>
+
+<h2>Limits</h2>
+<p class="muted">The model assumes extra people speed things up in proportion, which is optimistic
+in crowded aisles. A trained model will only replace the formula once enough real mornings are
+logged, and only if it beats the formula. Full list in
+<a href="https://github.com/ma23apq/shelfpace/blob/main/docs/ASSUMPTIONS.md">ASSUMPTIONS.md</a>.</p>
+{% endblock %}

@@ -3,12 +3,28 @@
 Estimate how many colleagues a supermarket department needs to shelve a
 morning delivery before the store opens, and how fast they would need to work.
 
-> **Status: early (v0.5.0).** A calculator, a Monte Carlo simulation, a local
-> morning log and a command-line tool. It is
+> **Status: early (v0.6.0).** A calculator, a Monte Carlo simulation, a
+> morning log, a command-line tool and a small web app. It is
 > a simple formula, not a prediction model, and every number in the examples
 > is made up. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Quick start
+![Home page of the web demo](docs/images/home.png)
+
+## Web app
+
+```bash
+pip install -e ".[dev]"
+flask --app wsgi run
+```
+
+Open http://127.0.0.1:5000. The **Plan** and **Simulate** pages run on the
+made-up example data. The **Log** page is password-protected and is for the
+owner to record real mornings from a phone; see [docs/DEPLOY.md](docs/DEPLOY.md)
+for hosting on PythonAnywhere and setting the password.
+
+<img src="docs/images/simulate-phone.png" alt="Simulate page on a phone" width="300">
+
+## Command line
 
 ```bash
 python -m shelfpace plan examples/sections.json --day busy
@@ -73,8 +89,8 @@ python -m shelfpace log list
 python -m shelfpace log export data/private/mornings.csv
 ```
 
-The log is a SQLite file in `data/private/`, which git ignores. It stores
-team size, never names. See [docs/LOGGING.md](docs/LOGGING.md).
+The log is a SQLite file in `data/private/` (or wherever `SHELFPACE_DB`
+points on a server), never in the repository. It stores team size, never names. See [docs/LOGGING.md](docs/LOGGING.md).
 
 ## What it does today
 

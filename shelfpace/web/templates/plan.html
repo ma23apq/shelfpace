@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Plan · shelfpace{% endblock %}
+{% block content %}
+<h1>Plan</h1>
+<p class="muted">One estimate per section from made-up example data. Start time 04:00.</p>
+{% include "_plan_controls.html" %}
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+{% if table %}
+  {% set headers, rows = table %}
+  {% include "_table.html" %}
+  <p class="muted">"Need by" is the smallest team that finishes by that time. It assumes extra
+  people speed things up in proportion, which is optimistic.</p>
+{% endif %}
+{% endblock %}
